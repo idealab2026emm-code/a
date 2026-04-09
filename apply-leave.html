@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apply Leave — Student Leave Application System</title>
+  <meta name="description" content="Submit a new leave application as a student." />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .apply-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+      align-items: start;
+    }
+    @media(max-width:960px){ .apply-grid { grid-template-columns: 1fr; } }
+
+    .info-panel .card-body { padding: 20px 22px; }
+    .info-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .info-item:last-child { border-bottom: none; margin-bottom: 0; }
+    .info-icon { font-size: 22px; line-height: 1; flex-shrink: 0; margin-top: 2px; }
+    .info-text strong { font-size: 0.85rem; font-weight: 700; color: var(--text-primary); display: block; }
+    .info-text span   { font-size: 0.78rem; color: var(--text-secondary); }
+
+    .form-card .card-body { padding: 28px 30px; }
+    @media(max-width:600px){ .form-card .card-body { padding: 20px 16px; } }
+
+    .leave-type-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 6px;
+    }
+    @media(max-width:500px){ .leave-type-grid { grid-template-columns: 1fr 1fr; } }
+    .lt-option {
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 10px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all var(--transition);
+      user-select: none;
+    }
+    .lt-option .lt-icon { font-size: 22px; display: block; margin-bottom: 5px; }
+    .lt-option:hover { border-color: var(--primary); color: var(--primary); }
+    .lt-option.selected { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+    [data-theme="dark"] .lt-option.selected { background: rgba(59,130,246,0.15); }
+
+    .char-count { font-size: 0.74rem; color: var(--text-muted); text-align: right; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">🎓</div>
+        <div class="brand-text">
+          <h2>LeavePortal</h2>
+          <p>Student System</p>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main Menu</div>
+        <a href="dashboard.html"     class="nav-item" data-page="dashboard"><span class="nav-icon">🏠</span> Dashboard</a>
+        <a href="apply-leave.html"   class="nav-item" data-page="apply"><span class="nav-icon">📝</span> Apply Leave</a>
+        <a href="leave-history.html" class="nav-item" data-page="history"><span class="nav-icon">📋</span> Leave History</a>
+        <a href="profile.html"       class="nav-item" data-page="profile"><span class="nav-icon">👤</span> My Profile</a>
+        <div class="nav-section-label">Account</div>
+        <a href="#" class="nav-item" id="logout-btn"><span class="nav-icon">🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="user-avatar sb-user-init">A</div>
+          <div class="user-info">
+            <div class="user-name sb-user-name">Student</div>
+            <div class="user-role">Student</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="content-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" id="hamburger" aria-label="Toggle sidebar">☰</button>
+          <div class="topbar-title">
+            <h1>Apply Leave</h1>
+            <p>Submit a new leave application</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <a href="leave-history.html" class="btn btn-outline btn-sm">📋 My History</a>
+          <button class="theme-toggle" id="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
+        </div>
+      </header>
+
+      <main class="page-content fade-in">
+        <div class="page-header">
+          <div>
+            <h1>New Leave Application</h1>
+            <p>Fill in the details below. All fields marked * are mandatory.</p>
+          </div>
+        </div>
+
+        <div class="apply-grid">
+          <!-- Main Form -->
+          <div class="card form-card">
+            <div class="card-header">
+              <div>
+                <h2>📝 Application Form</h2>
+                <p>Please complete all required fields accurately.</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="apply-form" novalidate>
+                <!-- Hidden leave type -->
+                <input type="hidden" id="leave-type-val" name="leaveType" />
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="student-name">Student Name *</label>
+                    <input type="text" id="student-name" name="studentName" placeholder="Full name" required />
+                    <span class="field-error"></span>
+                  </div>
+                  <div class="form-group">
+                    <label for="reg-no">Register Number *</label>
+                    <input type="text" id="reg-no" name="regNo" placeholder="e.g. 2024CS001" required />
+                    <span class="field-error"></span>
+                  </div>
+                </div>
+
+                <!-- Leave type tiles -->
+                <div class="form-group" id="grp-ltype">
+                  <label>Leave Type *</label>
+                  <div class="leave-type-grid">
+                    <div class="lt-option" data-value="Sick Leave" tabindex="0" role="button">
+                      <span class="lt-icon">🤒</span>Sick Leave
+                    </div>
+                    <div class="lt-option" data-value="Casual Leave" tabindex="0" role="button">
+                      <span class="lt-icon">🏖️</span>Casual Leave
+                    </div>
+                    <div class="lt-option" data-value="Emergency Leave" tabindex="0" role="button">
+                      <span class="lt-icon">🚨</span>Emergency Leave
+                    </div>
+                    <div class="lt-option" data-value="Medical Leave" tabindex="0" role="button">
+                      <span class="lt-icon">🏥</span>Medical Leave
+                    </div>
+                    <div class="lt-option" data-value="Study Leave" tabindex="0" role="button">
+                      <span class="lt-icon">📚</span>Study Leave
+                    </div>
+                    <div class="lt-option" data-value="Other" tabindex="0" role="button">
+                      <span class="lt-icon">📌</span>Other
+                    </div>
+                  </div>
+                  <span class="field-error" id="err-ltype"></span>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="from-date">From Date *</label>
+                    <input type="date" id="from-date" name="fromDate" required />
+                    <span class="field-error"></span>
+                  </div>
+                  <div class="form-group">
+                    <label for="to-date">To Date *</label>
+                    <input type="date" id="to-date" name="toDate" required />
+                    <span class="field-error"></span>
+                  </div>
+                </div>
+                <p class="form-hint" id="days-hint" style="margin-top:-8px;margin-bottom:16px;">Select dates to calculate duration.</p>
+
+                <div class="form-group">
+                  <label for="reason">Reason for Leave *</label>
+                  <textarea id="reason" name="reason" rows="5" placeholder="Describe the reason clearly (min. 20 characters)…" required data-min="20"></textarea>
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="field-error"></span>
+                    <span class="char-count" id="char-count">0 / 500</span>
+                  </div>
+                </div>
+
+                <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                  <button type="submit" class="btn btn-primary" id="submit-btn">
+                    <div class="spinner" id="submit-spinner"></div>
+                    <span class="btn-label">🚀 Submit Application</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost" id="reset-btn">🔄 Clear Form</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Info Panel -->
+          <div>
+            <!-- Duration card -->
+            <div class="card" style="margin-bottom:18px;">
+              <div class="card-body" style="padding:20px 22px;">
+                <h3 style="font-size:0.95rem;font-weight:700;color:var(--text-primary);margin-bottom:14px;">📅 Leave Duration</h3>
+                <div style="text-align:center;padding:16px 0;">
+                  <div style="font-size:3rem;font-weight:900;color:var(--primary);" id="duration-num">—</div>
+                  <div style="font-size:0.84rem;color:var(--text-secondary);">day(s) requested</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card info-panel">
+              <div class="card-body">
+                <div class="info-item">
+                  <span class="info-icon">📌</span>
+                  <div class="info-text">
+                    <strong>Apply in Advance</strong>
+                    <span>Submit at least 2 days before the leave start date for timely approval.</span>
+                  </div>
+                </div>
+                <div class="info-item">
+                  <span class="info-icon">📎</span>
+                  <div class="info-text">
+                    <strong>Documents Required</strong>
+                    <span>For sick leaves ≥ 3 days, provide a medical certificate to your class advisor.</span>
+                  </div>
+                </div>
+                <div class="info-item">
+                  <span class="info-icon">⏱️</span>
+                  <div class="info-text">
+                    <strong>Approval Timeline</strong>
+                    <span>Requests are typically reviewed within 24 hours on working days.</span>
+                  </div>
+                </div>
+                <div class="info-item">
+                  <span class="info-icon">❓</span>
+                  <div class="info-text">
+                    <strong>Need Help?</strong>
+                    <span>Contact your department office or email <em>leaves@college.edu</em></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div class="modal-overlay" id="success-modal" style="display:none;align-items:center;justify-content:center;">
+    <div class="modal-box" style="text-align:center;">
+      <div style="font-size:56px;margin-bottom:12px;">🎉</div>
+      <h3 style="font-size:1.3rem;margin-bottom:8px;">Application Submitted!</h3>
+      <p>Your leave request has been submitted successfully. You'll receive a notification once it's reviewed.</p>
+      <div class="modal-actions" style="justify-content:center;margin-top:20px;gap:12px;">
+        <a href="leave-history.html" class="btn btn-primary">View History</a>
+        <button class="btn btn-outline" id="apply-another">Apply Another</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if (!requireAuth()) throw new Error('Redirect');
+    initThemeToggle();
+    initSidebar('apply');
+
+    // Pre-fill student info
+    const profile = getProfile();
+    document.getElementById('student-name').value = profile.name || '';
+    document.getElementById('reg-no').value = profile.regNo || '';
+
+    // Leave type tile selection
+    let selectedType = '';
+    document.querySelectorAll('.lt-option').forEach(tile => {
+      const select = () => {
+        document.querySelectorAll('.lt-option').forEach(t => t.classList.remove('selected'));
+        tile.classList.add('selected');
+        selectedType = tile.dataset.value;
+        document.getElementById('leave-type-val').value = selectedType;
+        document.getElementById('err-ltype').classList.remove('show');
+        document.getElementById('grp-ltype').classList.remove('has-error');
+      };
+      tile.addEventListener('click', select);
+      tile.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') select(); });
+    });
+
+    // Date duration calc
+    function updateDuration() {
+      const f = document.getElementById('from-date').value;
+      const t = document.getElementById('to-date').value;
+      const hint = document.getElementById('days-hint');
+      const dur  = document.getElementById('duration-num');
+      if (f && t && f <= t) {
+        const d = daysBetween(f, t);
+        hint.textContent = `Duration: ${d} day${d > 1 ? 's' : ''}`;
+        hint.style.color = 'var(--primary)';
+        dur.textContent = d;
+      } else {
+        hint.textContent = f && t && f > t ? '⚠️ End date cannot be before start date.' : 'Select dates to calculate duration.';
+        hint.style.color = f && t && f > t ? 'var(--danger)' : 'var(--text-muted)';
+        dur.textContent = '—';
+      }
+    }
+    document.getElementById('from-date').addEventListener('change', updateDuration);
+    document.getElementById('to-date').addEventListener('change', updateDuration);
+
+    // Set min date to today
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('from-date').min = today;
+    document.getElementById('to-date').min  = today;
+
+    // Char count
+    const reasonTA = document.getElementById('reason');
+    reasonTA.addEventListener('input', () => {
+      document.getElementById('char-count').textContent = `${reasonTA.value.length} / 500`;
+      if (reasonTA.value.length > 500) reasonTA.value = reasonTA.value.slice(0, 500);
+    });
+
+    // Real-time validation
+    document.querySelectorAll('#apply-form input[required], #apply-form textarea[required]')
+      .forEach(f => f.addEventListener('blur', () => validateField(f)));
+
+    // Form submit
+    document.getElementById('apply-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      // Validate leave type
+      let ltValid = true;
+      if (!selectedType) {
+        ltValid = false;
+        document.getElementById('grp-ltype').classList.add('has-error');
+        document.getElementById('err-ltype').textContent = 'Please select a leave type.';
+        document.getElementById('err-ltype').classList.add('show');
+      }
+
+      const formValid = validateForm(this);
+      if (!formValid || !ltValid) { showToast('Please fill all required fields.', 'error'); return; }
+
+      const btn = document.getElementById('submit-btn');
+      btn.classList.add('loading');
+      btn.disabled = true;
+
+      setTimeout(() => {
+        addLeave({
+          type:     selectedType,
+          fromDate: document.getElementById('from-date').value,
+          toDate:   document.getElementById('to-date').value,
+          reason:   reasonTA.value.trim(),
+        });
+        btn.classList.remove('loading');
+        btn.disabled = false;
+        document.getElementById('success-modal').style.display = 'flex';
+      }, 1000);
+    });
+
+    // Clear form
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      document.getElementById('apply-form').reset();
+      document.querySelectorAll('.lt-option').forEach(t => t.classList.remove('selected'));
+      selectedType = '';
+      document.getElementById('duration-num').textContent = '—';
+      document.getElementById('days-hint').textContent = 'Select dates to calculate duration.';
+      document.getElementById('char-count').textContent = '0 / 500';
+      // Re-fill autofills
+      document.getElementById('student-name').value = profile.name || '';
+      document.getElementById('reg-no').value = profile.regNo || '';
+    });
+
+    // Apply another
+    document.getElementById('apply-another').addEventListener('click', () => {
+      document.getElementById('success-modal').style.display = 'none';
+      document.getElementById('reset-btn').click();
+    });
+
+    // Close modal on overlay click
+    document.getElementById('success-modal').addEventListener('click', function(e) {
+      if (e.target === this) this.style.display = 'none';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Student Leave Application System</title>
+  <meta name="description" content="Login to the Student Leave Application System to apply and manage your leave requests." />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Extra login-specific tweaks */
+    .demo-creds {
+      margin-top: 24px;
+      padding: 14px 16px;
+      background: var(--primary-light);
+      border-radius: var(--radius-sm);
+      border: 1px solid #BFDBFE;
+    }
+    [data-theme="dark"] .demo-creds { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.3); }
+    .demo-creds p { font-size: 0.78rem; font-weight: 600; color: var(--primary-dark); margin-bottom: 6px; }
+    [data-theme="dark"] .demo-creds p { color: #93C5FD; }
+    .demo-creds .cred-row { display: flex; gap: 8px; margin-bottom: 4px; }
+    .demo-creds .cred-badge {
+      font-size: 0.74rem;
+      background: rgba(59,130,246,0.15);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      transition: background 0.2s;
+    }
+    .demo-creds .cred-badge:hover { background: rgba(59,130,246,0.3); }
+
+    .divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+    .divider hr { flex: 1; border: none; border-top: 1px solid var(--border); }
+    .divider span { font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; }
+
+    /* Forgot password modal */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none; align-items: center; justify-content: center;
+      z-index: 9999; backdrop-filter: blur(3px);
+      animation: fadeIn 0.2s ease;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 36px 32px;
+      max-width: 400px; width: 90%;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.3s ease;
+    }
+    .modal-box h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 8px; }
+    .modal-box p  { font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 20px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+    .theme-toggle-login {
+      position: fixed;
+      top: 20px; right: 20px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Theme toggle -->
+  <button class="theme-toggle theme-toggle-login" id="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
+
+  <div class="login-root">
+    <div class="login-card fade-in">
+      <div class="login-logo">
+        <div class="logo-icon">🎓</div>
+        <div class="logo-text">
+          <h1>LeavePortal</h1>
+          <p>Student Leave Management</p>
+        </div>
+      </div>
+
+      <h2>Welcome Back!</h2>
+      <p class="subtitle">Sign in to manage your leave applications.</p>
+
+      <form id="login-form" novalidate>
+        <div class="form-group" id="grp-sid">
+          <label for="student-id">Student ID</label>
+          <div class="input-wrap">
+            <span class="input-icon">🪪</span>
+            <input type="text" id="student-id" name="studentId" placeholder="e.g. STU001" required autocomplete="username" />
+          </div>
+          <span class="field-error" id="err-sid"></span>
+        </div>
+
+        <div class="form-group" id="grp-pwd">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password" />
+            <button type="button" id="toggle-pwd" title="Show/hide password"
+              style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:var(--text-muted);">👁️</button>
+          </div>
+          <span class="field-error" id="err-pwd"></span>
+        </div>
+
+        <div class="link-row">
+          <a href="#" id="forgot-link">Forgot Password?</a>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="login-btn">
+          <div class="spinner" id="spinner"></div>
+          <span class="btn-label">Sign In</span>
+        </button>
+      </form>
+
+      <div class="divider"><hr /><span>Demo Credentials</span><hr /></div>
+
+      <div class="demo-creds">
+        <p>🎯 Click to auto-fill login credentials:</p>
+        <div class="cred-row">
+          <button class="cred-badge" onclick="fillCreds('STU001','password123')">STU001 / password123</button>
+        </div>
+        <div class="cred-row">
+          <button class="cred-badge" onclick="fillCreds('STU002','student456')">STU002 / student456</button>
+        </div>
+        <div class="cred-row">
+          <button class="cred-badge" onclick="fillCreds('STU003','mypass789')">STU003 / mypass789</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div class="modal-overlay" id="forgot-modal">
+    <div class="modal-box">
+      <h3>🔑 Reset Password</h3>
+      <p>Enter your Student ID and we'll send a reset link to your registered email.</p>
+      <div class="form-group">
+        <label>Student ID</label>
+        <div class="input-wrap">
+          <span class="input-icon">🪪</span>
+          <input type="text" id="reset-sid" placeholder="e.g. STU001" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="modal-cancel">Cancel</button>
+        <button class="btn btn-primary" id="modal-send">Send Reset Link</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // Redirect if already logged in
+    if (getUser()) window.location.href = 'dashboard.html';
+
+    initThemeToggle();
+
+    const form    = document.getElementById('login-form');
+    const loginBtn= document.getElementById('login-btn');
+    const sidInput= document.getElementById('student-id');
+    const pwdInput= document.getElementById('password');
+
+    // Real-time validation
+    [sidInput, pwdInput].forEach(inp => inp.addEventListener('blur', () => validateField(inp)));
+
+    // Toggle password visibility
+    document.getElementById('toggle-pwd').addEventListener('click', function () {
+      const isText = pwdInput.type === 'text';
+      pwdInput.type = isText ? 'password' : 'text';
+      this.textContent = isText ? '👁️' : '🙈';
+    });
+
+    // Login form submit
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const sidValid = validateField(sidInput);
+      const pwdValid = validateField(pwdInput);
+      if (!sidValid || !pwdValid) return;
+
+      // Show spinner
+      loginBtn.classList.add('loading');
+      loginBtn.disabled = true;
+
+      setTimeout(() => {
+        const ok = login(sidInput.value.trim(), pwdInput.value);
+        loginBtn.classList.remove('loading');
+        loginBtn.disabled = false;
+
+        if (ok) {
+          loginBtn.style.background = 'linear-gradient(135deg,#22C55E,#16A34A)';
+          loginBtn.querySelector('.btn-label').textContent = '✓ Redirecting…';
+          setTimeout(() => window.location.href = 'dashboard.html', 600);
+        } else {
+          document.getElementById('grp-sid').classList.add('has-error');
+          document.getElementById('grp-pwd').classList.add('has-error');
+          document.getElementById('err-pwd').textContent = 'Invalid Student ID or Password.';
+          document.getElementById('err-pwd').classList.add('show');
+          pwdInput.value = '';
+          pwdInput.focus();
+        }
+      }, 900);
+    });
+
+    // Demo fill
+    function fillCreds(id, pwd) {
+      sidInput.value = id;
+      pwdInput.value = pwd;
+      sidInput.focus();
+    }
+
+    // Forgot password
+    document.getElementById('forgot-link').addEventListener('click', e => {
+      e.preventDefault();
+      document.getElementById('forgot-modal').classList.add('open');
+    });
+    document.getElementById('modal-cancel').addEventListener('click', () => {
+      document.getElementById('forgot-modal').classList.remove('open');
+    });
+    document.getElementById('modal-send').addEventListener('click', () => {
+      const sid = document.getElementById('reset-sid').value.trim();
+      if (!sid) { alert('Please enter your Student ID.'); return; }
+      document.getElementById('forgot-modal').classList.remove('open');
+      alert(`✅ A password reset link has been sent to the registered email for ${sid}.\n\n(Demo only — no actual email sent.)`);
+    });
+    document.getElementById('forgot-modal').addEventListener('click', function(e) {
+      if (e.target === this) this.classList.remove('open');
+    });
+  </script>
+</body>
+</html>

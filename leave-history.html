@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leave History — Student Leave Application System</title>
+  <meta name="description" content="View your complete leave application history and current statuses." />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .history-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hs-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .hs-num { font-size: 1.6rem; font-weight: 800; color: var(--text-primary); }
+    .hs-label { font-size: 0.74rem; color: var(--text-secondary); font-weight: 500; text-align: center; }
+
+    .leave-type-icon { margin-right: 6px; }
+    .days-chip {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface2);
+      border-radius: 12px;
+      padding: 2px 8px;
+    }
+    .sort-btn {
+      cursor: pointer;
+      user-select: none;
+    }
+    .sort-btn:hover { color: var(--primary); }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .dot-ap { background: var(--success); }
+    .dot-pe { background: var(--warning); }
+    .dot-re { background: var(--danger); }
+
+    tfoot td {
+      font-weight: 600;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface2);
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">🎓</div>
+        <div class="brand-text"><h2>LeavePortal</h2><p>Student System</p></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main Menu</div>
+        <a href="dashboard.html"     class="nav-item" data-page="dashboard"><span class="nav-icon">🏠</span> Dashboard</a>
+        <a href="apply-leave.html"   class="nav-item" data-page="apply"><span class="nav-icon">📝</span> Apply Leave</a>
+        <a href="leave-history.html" class="nav-item" data-page="history"><span class="nav-icon">📋</span> Leave History</a>
+        <a href="profile.html"       class="nav-item" data-page="profile"><span class="nav-icon">👤</span> My Profile</a>
+        <div class="nav-section-label">Account</div>
+        <a href="#" class="nav-item" id="logout-btn"><span class="nav-icon">🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="user-avatar sb-user-init">A</div>
+          <div class="user-info">
+            <div class="user-name sb-user-name">Student</div>
+            <div class="user-role">Student</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="content-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" id="hamburger" aria-label="Toggle sidebar">☰</button>
+          <div class="topbar-title">
+            <h1>Leave History</h1>
+            <p>All your submitted leave applications</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <a href="apply-leave.html" class="btn btn-primary btn-sm">+ Apply Leave</a>
+          <button class="theme-toggle" id="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
+        </div>
+      </header>
+
+      <main class="page-content fade-in">
+        <div class="card">
+          <!-- Summary row -->
+          <div class="history-summary" id="history-summary">
+            <!-- populated by JS -->
+          </div>
+
+          <!-- Filter bar -->
+          <div class="filter-bar">
+            <div class="search-input-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="search-input" placeholder="Search by type or reason…" aria-label="Search leaves" />
+            </div>
+            <select class="filter-select" id="status-filter" aria-label="Filter by status">
+              <option value="">All Status</option>
+              <option value="approved">Approved</option>
+              <option value="pending">Pending</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <select class="filter-select" id="type-filter" aria-label="Filter by type">
+              <option value="">All Types</option>
+              <option>Sick Leave</option>
+              <option>Casual Leave</option>
+              <option>Emergency Leave</option>
+              <option>Medical Leave</option>
+              <option>Study Leave</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <!-- Table -->
+          <div class="table-wrap">
+            <table id="leave-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th class="sort-btn" data-col="appliedOn" title="Sort by date">Applied On ↕</th>
+                  <th>Leave Type</th>
+                  <th class="sort-btn" data-col="fromDate" title="Sort by start date">From ↕</th>
+                  <th>To</th>
+                  <th>Days</th>
+                  <th>Reason</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="leave-tbody">
+                <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">Loading…</td></tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="5">Total Days Taken (Approved)</td>
+                  <td id="total-days-footer" colspan="3">—</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- Empty state (shown via JS if no records) -->
+          <div id="empty-state" style="display:none;" class="empty-state">
+            <div class="es-icon">📭</div>
+            <h3>No leaves found</h3>
+            <p>No records match your current filter. Try adjusting the search or apply a new leave.</p>
+            <a href="apply-leave.html" class="btn btn-primary" style="margin-top:16px;">Apply for Leave</a>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if (!requireAuth()) throw new Error('Redirect');
+    initThemeToggle();
+    initSidebar('history');
+
+    const typeIcons = {
+      'Sick Leave': '🤒', 'Casual Leave': '🏖️', 'Emergency Leave': '🚨',
+      'Medical Leave': '🏥', 'Study Leave': '📚', 'Other': '📌'
+    };
+
+    let allLeaves = getLeaves();
+    let sortCol = 'appliedOn', sortAsc = false;
+
+    function renderSummary() {
+      const stats = getLeaveStats();
+      const approved = allLeaves.filter(l => l.status === 'approved');
+      const totalDays = approved.reduce((s, l) => s + daysBetween(l.fromDate, l.toDate), 0);
+
+      document.getElementById('history-summary').innerHTML = `
+        <div class="hs-item"><div class="hs-num">${stats.total}</div><div class="hs-label">Total Applied</div></div>
+        <div class="hs-item"><div class="hs-num" style="color:var(--success)">${stats.approved}</div><div class="hs-label">Approved</div></div>
+        <div class="hs-item"><div class="hs-num" style="color:var(--warning)">${stats.pending}</div><div class="hs-label">Pending</div></div>
+        <div class="hs-item"><div class="hs-num" style="color:var(--danger)">${stats.rejected}</div><div class="hs-label">Rejected</div></div>
+        <div class="hs-item"><div class="hs-num" style="color:var(--primary)">${totalDays}</div><div class="hs-label">Days Taken</div></div>
+      `;
+
+      const approved2 = allLeaves.filter(l => l.status === 'approved');
+      const days = approved2.reduce((s, l) => s + daysBetween(l.fromDate, l.toDate), 0);
+      document.getElementById('total-days-footer').textContent = `${days} day${days !== 1 ? 's' : ''}`;
+    }
+
+    function getFiltered() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const st = document.getElementById('status-filter').value;
+      const ty = document.getElementById('type-filter').value;
+
+      return allLeaves
+        .filter(l => {
+          const matchQ  = !q  || l.type.toLowerCase().includes(q) || l.reason.toLowerCase().includes(q);
+          const matchSt = !st || l.status === st;
+          const matchTy = !ty || l.type === ty;
+          return matchQ && matchSt && matchTy;
+        })
+        .sort((a, b) => {
+          const va = a[sortCol] || '';
+          const vb = b[sortCol] || '';
+          return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        });
+    }
+
+    function renderTable() {
+      const list = getFiltered();
+      const tbody = document.getElementById('leave-tbody');
+      const empty = document.getElementById('empty-state');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      tbody.innerHTML = list.map((l, i) => {
+        const days = daysBetween(l.fromDate, l.toDate);
+        const icon = typeIcons[l.type] || '📄';
+        const reasonShort = l.reason.length > 45 ? l.reason.slice(0, 45) + '…' : l.reason;
+        return `
+          <tr>
+            <td style="color:var(--text-muted);font-size:0.8rem;">${i + 1}</td>
+            <td style="color:var(--text-secondary);font-size:0.83rem;">${formatDate(l.appliedOn)}</td>
+            <td><span class="leave-type-icon">${icon}</span>${l.type}</td>
+            <td>${formatDate(l.fromDate)}</td>
+            <td>${formatDate(l.toDate)}</td>
+            <td><span class="days-chip">${days}d</span></td>
+            <td style="max-width:180px;color:var(--text-secondary);font-size:0.82rem;" title="${l.reason}">${reasonShort}</td>
+            <td><span class="badge badge-${l.status}">${l.status}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Sort
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const col = btn.dataset.col;
+        if (sortCol === col) { sortAsc = !sortAsc; } else { sortCol = col; sortAsc = false; }
+        renderTable();
+      });
+    });
+
+    // Filters
+    ['search-input', 'status-filter', 'type-filter'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderTable);
+    });
+
+    renderSummary();
+    renderTable();
+  </script>
+</body>
+</html>

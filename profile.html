@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — Student Leave Application System</title>
+  <meta name="description" content="View and edit your student profile details." />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .edit-btn-row {
+      display: flex;
+      gap: 10px;
+    }
+    .pf-input { display: none; }
+    body.editing .pf-input { display: block; }
+    body.editing .pf-value { display: none; }
+    body.editing #edit-btn  { display: none; }
+    body.editing #save-btn,
+    body.editing #cancel-btn { display: inline-flex; }
+    #save-btn, #cancel-btn { display: none; }
+
+    .profile-badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 14px;
+    }
+    .profile-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.85);
+    }
+    .profile-sidebar-card {
+      background: linear-gradient(160deg, #1E40AF 0%, #3B82F6 100%);
+    }
+    .profile-sidebar-card .profile-name { color: #fff; }
+    .profile-sidebar-card .profile-reg  { color: rgba(255,255,255,0.75); }
+    .profile-sidebar-card .ps-value     { color: var(--primary); }
+    [data-theme="dark"] .profile-sidebar-card { background: linear-gradient(160deg, #0F172A 0%, #1E3A8A 100%); }
+
+    .section-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 16px 24px 8px;
+    }
+
+    .notification-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .notification-row:last-child { border-bottom: none; }
+    .nr-text strong { font-size: 0.88rem; font-weight: 600; color: var(--text-primary); }
+    .nr-text span   { font-size: 0.78rem; color: var(--text-secondary); display: block; margin-top: 2px; }
+
+    /* Toggle switch */
+    .toggle-sw {
+      width: 42px; height: 22px;
+      background: var(--border);
+      border-radius: 11px;
+      cursor: pointer;
+      border: none;
+      position: relative;
+      transition: background var(--transition);
+      flex-shrink: 0;
+    }
+    .toggle-sw::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 18px; height: 18px;
+      background: white;
+      border-radius: 50%;
+      transition: transform var(--transition);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+    .toggle-sw.on { background: var(--success); }
+    .toggle-sw.on::after { transform: translateX(20px); }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">🎓</div>
+        <div class="brand-text"><h2>LeavePortal</h2><p>Student System</p></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main Menu</div>
+        <a href="dashboard.html"     class="nav-item" data-page="dashboard"><span class="nav-icon">🏠</span> Dashboard</a>
+        <a href="apply-leave.html"   class="nav-item" data-page="apply"><span class="nav-icon">📝</span> Apply Leave</a>
+        <a href="leave-history.html" class="nav-item" data-page="history"><span class="nav-icon">📋</span> Leave History</a>
+        <a href="profile.html"       class="nav-item" data-page="profile"><span class="nav-icon">👤</span> My Profile</a>
+        <div class="nav-section-label">Account</div>
+        <a href="#" class="nav-item" id="logout-btn"><span class="nav-icon">🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="user-avatar sb-user-init">A</div>
+          <div class="user-info">
+            <div class="user-name sb-user-name">Student</div>
+            <div class="user-role">Student</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="content-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" id="hamburger" aria-label="Toggle sidebar">☰</button>
+          <div class="topbar-title">
+            <h1>My Profile</h1>
+            <p>View and edit your student information</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="theme-toggle" id="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
+        </div>
+      </header>
+
+      <main class="page-content fade-in">
+        <div class="profile-layout">
+
+          <!-- Left: Avatar card -->
+          <div>
+            <div class="card profile-sidebar-card" style="margin-bottom:18px;">
+              <div class="card-body" style="text-align:center;padding:32px 24px;">
+                <div class="profile-avatar" id="avatar-circle">A</div>
+                <div class="profile-name" id="profile-display-name">Loading…</div>
+                <div class="profile-reg"  id="profile-display-reg">—</div>
+                <div class="profile-badge-row">
+                  <span class="profile-badge" id="profile-badge-dept">—</span>
+                  <span class="profile-badge" id="profile-badge-year">—</span>
+                </div>
+                <div class="profile-stats" style="margin-top:20px;">
+                  <div class="profile-stat">
+                    <div class="ps-value" id="ps-total">0</div>
+                    <div class="ps-label">Applied</div>
+                  </div>
+                  <div class="profile-stat">
+                    <div class="ps-value" id="ps-approved" style="color:var(--success)">0</div>
+                    <div class="ps-label">Approved</div>
+                  </div>
+                  <div class="profile-stat">
+                    <div class="ps-value" id="ps-pending" style="color:var(--warning)">0</div>
+                    <div class="ps-label">Pending</div>
+                  </div>
+                  <div class="profile-stat">
+                    <div class="ps-value" id="ps-days" style="color:var(--primary)">0</div>
+                    <div class="ps-label">Days Off</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Notifications card -->
+            <div class="card">
+              <div class="section-title">Notification Preferences</div>
+              <div class="notification-row">
+                <div class="nr-text">
+                  <strong>Email Alerts</strong>
+                  <span>Receive approval/rejection emails</span>
+                </div>
+                <button class="toggle-sw on" id="notif-email" aria-label="Toggle email notifications"></button>
+              </div>
+              <div class="notification-row">
+                <div class="nr-text">
+                  <strong>SMS Alerts</strong>
+                  <span>Get SMS on status changes</span>
+                </div>
+                <button class="toggle-sw" id="notif-sms" aria-label="Toggle SMS notifications"></button>
+              </div>
+              <div class="notification-row">
+                <div class="nr-text">
+                  <strong>Reminder Alerts</strong>
+                  <span>Reminders before leave start</span>
+                </div>
+                <button class="toggle-sw on" id="notif-reminder" aria-label="Toggle reminder notifications"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Detail card -->
+          <div>
+            <div class="card profile-detail-card" style="margin-bottom:18px;">
+              <div class="card-header">
+                <div>
+                  <h2>Personal Information</h2>
+                  <p>Manage your profile details below</p>
+                </div>
+                <div class="edit-btn-row">
+                  <button class="btn btn-outline btn-sm" id="edit-btn">✏️ Edit Profile</button>
+                  <button class="btn btn-primary  btn-sm" id="save-btn">💾 Save Changes</button>
+                  <button class="btn btn-ghost    btn-sm" id="cancel-btn">✕ Cancel</button>
+                </div>
+              </div>
+
+              <!-- Fields -->
+              <div class="profile-field-group">
+                <span class="pf-label">Full Name</span>
+                <span class="pf-value" id="val-name">—</span>
+                <input class="pf-input" id="inp-name" type="text" placeholder="Full Name" />
+              </div>
+              <div class="profile-field-group">
+                <span class="pf-label">Register Number</span>
+                <span class="pf-value" id="val-reg">—</span>
+                <input class="pf-input" id="inp-reg" type="text" placeholder="Register Number" readonly style="opacity:0.6;cursor:not-allowed" />
+              </div>
+              <div class="profile-field-group">
+                <span class="pf-label">Department</span>
+                <span class="pf-value" id="val-dept">—</span>
+                <input class="pf-input" id="inp-dept" type="text" placeholder="Department" />
+              </div>
+              <div class="profile-field-group">
+                <span class="pf-label">Year of Study</span>
+                <span class="pf-value" id="val-year">—</span>
+                <input class="pf-input" id="inp-year" type="text" placeholder="e.g. 3rd Year" />
+              </div>
+              <div class="profile-field-group">
+                <span class="pf-label">Email Address</span>
+                <span class="pf-value" id="val-email">—</span>
+                <input class="pf-input" id="inp-email" type="email" placeholder="email@college.edu" />
+              </div>
+              <div class="profile-field-group">
+                <span class="pf-label">Phone Number</span>
+                <span class="pf-value" id="val-phone">—</span>
+                <input class="pf-input" id="inp-phone" type="tel" placeholder="+91 XXXXX XXXXX" />
+              </div>
+              <div class="profile-field-group">
+                <span class="pf-label">Student ID</span>
+                <span class="pf-value" id="val-sid">—</span>
+                <input class="pf-input" id="inp-sid" type="text" readonly style="opacity:0.6;cursor:not-allowed" />
+              </div>
+            </div>
+
+            <!-- Academic Info card (read-only) -->
+            <div class="card">
+              <div class="card-header"><h2>Academic Information</h2></div>
+              <div class="profile-field-group">
+                <span class="pf-label">Institution</span>
+                <span class="pf-value">Government College of Engineering</span>
+              </div>
+              <div class="profile-field-group">
+                <span class="pf-label">Academic Year</span>
+                <span class="pf-value">2025 – 2026</span>
+              </div>
+              <div class="profile-field-group">
+                <span class="pf-label">Semester</span>
+                <span class="pf-value">Semester VI (Even)</span>
+              </div>
+              <div class="profile-field-group">
+                <span class="pf-label">Class Advisor</span>
+                <span class="pf-value">Dr. R. Krishnaswamy</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if (!requireAuth()) throw new Error('Redirect');
+    initThemeToggle();
+    initSidebar('profile');
+
+    let profile = getProfile();
+    const stats = getLeaveStats();
+    const leaves = getLeaves();
+    const daysOff = leaves.filter(l => l.status === 'approved').reduce((s, l) => s + daysBetween(l.fromDate, l.toDate), 0);
+
+    function renderProfile() {
+      profile = getProfile();
+      // Avatar
+      document.getElementById('avatar-circle').textContent = (profile.name || '?').charAt(0).toUpperCase();
+      document.getElementById('profile-display-name').textContent = profile.name || '—';
+      document.getElementById('profile-display-reg').textContent  = profile.regNo || '—';
+      document.getElementById('profile-badge-dept').textContent   = profile.dept  || '—';
+      document.getElementById('profile-badge-year').textContent   = profile.year  || '—';
+
+      // Stats
+      document.getElementById('ps-total').textContent    = stats.total;
+      document.getElementById('ps-approved').textContent = stats.approved;
+      document.getElementById('ps-pending').textContent  = stats.pending;
+      document.getElementById('ps-days').textContent     = daysOff;
+
+      // Field values
+      document.getElementById('val-name').textContent  = profile.name  || '—';
+      document.getElementById('val-reg').textContent   = profile.regNo || '—';
+      document.getElementById('val-dept').textContent  = profile.dept  || '—';
+      document.getElementById('val-year').textContent  = profile.year  || '—';
+      document.getElementById('val-email').textContent = profile.email || '—';
+      document.getElementById('val-phone').textContent = profile.phone || '—';
+      document.getElementById('val-sid').textContent   = profile.id    || '—';
+
+      // Input values
+      document.getElementById('inp-name').value  = profile.name  || '';
+      document.getElementById('inp-reg').value   = profile.regNo || '';
+      document.getElementById('inp-dept').value  = profile.dept  || '';
+      document.getElementById('inp-year').value  = profile.year  || '';
+      document.getElementById('inp-email').value = profile.email || '';
+      document.getElementById('inp-phone').value = profile.phone || '';
+      document.getElementById('inp-sid').value   = profile.id    || '';
+    }
+    renderProfile();
+
+    // Edit / Save / Cancel
+    document.getElementById('edit-btn').addEventListener('click', () => {
+      document.body.classList.add('editing');
+      document.getElementById('inp-name').focus();
+    });
+
+    document.getElementById('cancel-btn').addEventListener('click', () => {
+      document.body.classList.remove('editing');
+      renderProfile(); // reset inputs
+    });
+
+    document.getElementById('save-btn').addEventListener('click', () => {
+      const nameVal = document.getElementById('inp-name').value.trim();
+      if (!nameVal) { showToast('Name cannot be empty.', 'error'); return; }
+
+      saveProfile({
+        name:  nameVal,
+        dept:  document.getElementById('inp-dept').value.trim(),
+        year:  document.getElementById('inp-year').value.trim(),
+        email: document.getElementById('inp-email').value.trim(),
+        phone: document.getElementById('inp-phone').value.trim(),
+      });
+
+      document.body.classList.remove('editing');
+      renderProfile();
+      showToast('Profile updated successfully! ✅', 'success');
+
+      // Update sidebar
+      document.querySelectorAll('.sb-user-name').forEach(el => el.textContent = nameVal);
+      document.querySelectorAll('.sb-user-init').forEach(el => el.textContent = nameVal.charAt(0).toUpperCase());
+      document.getElementById('avatar-circle').textContent = nameVal.charAt(0).toUpperCase();
+    });
+
+    // Notification toggles (UI only)
+    document.querySelectorAll('.toggle-sw').forEach(btn => {
+      btn.addEventListener('click', function () {
+        this.classList.toggle('on');
+        showToast(
+          `${this.id === 'notif-email' ? 'Email' : this.id === 'notif-sms' ? 'SMS' : 'Reminder'} notifications ${this.classList.contains('on') ? 'enabled' : 'disabled'}.`,
+          'info'
+        );
+      });
+    });
+  </script>
+</body>
+</html>
